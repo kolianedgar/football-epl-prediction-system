@@ -29,10 +29,13 @@ from utils import (
     determine_result_of_ht,
     determine_result_of_ft,
     backup_data,
-    create_backup_folder
+    create_backup_folder,
+    check_if_game_is_ongoing
 )
 
 path_matches = os.getcwd() + "\\data\\primary\\all_matches.csv"
+path_new_matches = os.getcwd() + "\\data\\primary\\new_matches.csv"
+
 path_home_away_match_id = os.getcwd() + "\\data\\primary\\home_away_id.json"
 path_ids = os.getcwd() + "\\data\\primary\\ids_raw.json"
 path_momentum = os.getcwd() + "\\data\\primary\\momentum.json"
@@ -45,9 +48,9 @@ matches = load_all_data(
     path = path_matches
 )
 
-print('*' * 60)
-print(matches.head())
-print('*' * 60)
+new_matches = load_all_data(
+    path = path_new_matches
+)
 
 home_away_match_id = load_json(
     path = path_home_away_match_id
@@ -65,14 +68,14 @@ stats = load_json(
     path = path_stats
 )
 
-backup_folder_path = create_backup_folder(
-    dst_dir = path_backup_dst
-)
+# backup_folder_path = create_backup_folder(
+#     dst_dir = path_backup_dst
+# )
 
-for file_name in os.listdir(path_primary_files):
-    backup_data(
-        src_dir = path_primary_files,
-        src_file_name = file_name,
-        dst_dir = backup_folder_path
-    )
+# for file_name in os.listdir(path_primary_files):
+#     backup_data(
+#         src_dir = path_primary_files,
+#         src_file_name = file_name,
+#         dst_dir = backup_folder_path
+#     )
 

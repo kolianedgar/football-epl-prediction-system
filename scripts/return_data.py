@@ -116,6 +116,93 @@ def return_home_away_teams(
             'away_teams_full': away_teams_full
         }
 
+# def return_momentum_info(
+#     match_momentum_entries = None
+# ):
+#     if match_momentum_entries is None:
+#         raise ValueError("match_momentum_entries is invalid")
+
+#     match_officials = []
+#     home_team_ht_goals = []
+#     away_team_ht_goals = []
+#     home_team_ft_goals = []
+#     away_team_ft_goals = []
+
+#     number_of_games = 380
+
+#     for idx, data in match_momentum_entries.items():
+#         match_info = data.get('matchInfo')
+#         live_data = data.get('liveData')
+
+#         if live_data is None:
+#             if len(data.keys()) == 0:
+#                 continue
+                
+#             print(f"Missing liveData for the match {idx}. Available keys:", data.keys())
+#             continue
+
+#         if match_info is None:
+#             print(f"matchInfo about match with ID {idx} is not available yet")
+#             continue
+
+#         match_officials_entries = live_data['matchDetailsExtra']['matchOfficial'][0]
+        
+#         match_officials.append(match_officials_entries['firstName'] + ' ' + match_officials_entries['lastName'])
+    
+#         if "ht" not in live_data["matchDetails"]["scores"].keys():
+#             home_team_ht_goals.append(live_data["matchDetails"]["scores"]["total"]['home'])
+#             away_team_ht_goals.append(live_data["matchDetails"]["scores"]["total"]['away'])
+    
+#             print(f"Half-time results for game with ID {idx} are not yet available.")
+#             print("Using the information that is available.")
+#             continue
+            
+#         home_team_ht_goals.append(live_data["matchDetails"]["scores"]["ht"]['home'])
+#         away_team_ht_goals.append(live_data["matchDetails"]["scores"]["ht"]['away'])
+    
+#         home_team_ft_goals.append(live_data["matchDetails"]["scores"]["ft"]['home'])
+#         away_team_ft_goals.append(live_data["matchDetails"]["scores"]["ft"]['away'])
+
+#     number_of_games_that_have_not_happened = number_of_games - len(home_team_ht_goals)
+
+#     for _ in range(number_of_games_that_have_not_happened):
+#         match_officials.append('')
+#         home_team_ht_goals.append(-1)
+#         away_team_ht_goals.append(-1)
+#         home_team_ft_goals.append(-1)
+#         away_team_ft_goals.append(-1)
+
+#     return {
+#         'match_officials': match_officials,
+#         'home_team_ht_goals': home_team_ht_goals,
+#         'away_team_ht_goals': away_team_ht_goals,
+#         'home_team_ft_goals': home_team_ft_goals,
+#         'away_team_ft_goals': away_team_ft_goals
+#     }
+
+def _return_match_official(
+    live_data = None
+):
+
+    if live_data is None:
+        raise ValueError("live_data is invalid")
+    
+    return (
+        live_data['matchDetailsExtra']['matchOfficial'][0]['firstName'] + 
+        ' ' + 
+        live_data['matchDetailsExtra']['matchOfficial'][0]['lastName']
+    )
+
+def _return_half(
+    live_data = None
+):
+    if live_data is None:
+        raise ValueError("live_data is invalid")
+    
+    match_details = live_data['matchDetails']
+    
+    return match_details['periodId']
+
 def return_momentum_info(
     match_momentum_entries = None
 ):
@@ -135,36 +222,34 @@ def return_momentum_info(
         live_data = data.get('liveData')
 
         if live_data is None:
-        
-                if len(data.keys()) == 0:
-                    continue
-                    
-                print(f"Missing liveData for the match {idx}. Available keys:", data.keys())
+            if len(data.keys()) == 0:
                 continue
+                
+            print(f"Missing liveData for the match {idx}. Available keys:", data.keys())
+            continue
 
         if match_info is None:
             print(f"matchInfo about match with ID {idx} is not available yet")
             continue
-
-        match_officials_entries = live_data['matchDetailsExtra']['matchOfficial'][0]
         
-        match_officials.append(match_officials_entries['firstName'] + ' ' + match_officials_entries['lastName'])
-    
-        if "ht" not in live_data["matchDetails"]["scores"].keys():
-            home_team_ht_goals.append(live_data["matchDetails"]["scores"]["total"]['home'])
-            away_team_ht_goals.append(live_data["matchDetails"]["scores"]["total"]['away'])
-    
+        match_officials.append(_return_match_official(data))
+
+        if _return_half(data) == 2:
+            home_team_ht_goals.append(live_data["matchDetails"]["scores"]["ht"]['home'])
+            away_team_ht_goals.append(live_data["matchDetails"]["scores"]["ht"]['away'])
+
+        elif _return_half(data) == 14:
+            home_team_ht_goals.append(live_data["matchDetails"]["scores"]["ht"]['home'])
+            away_team_ht_goals.append(live_data["matchDetails"]["scores"]["ht"]['away'])
+
+            home_team_ft_goals.append(live_data['matchDetails']['scores']['ft']['home'])
+            away_team_ft_goals.append(live_data['matchDetails']['scores']['ft']['away'])
+            
+        if _return_half(data) == 1:
             print(f"Half-time results for game with ID {idx} are not yet available.")
-            print("Using the information that is available.")
             continue
             
-        home_team_ht_goals.append(live_data["matchDetails"]["scores"]["ht"]['home'])
-        away_team_ht_goals.append(live_data["matchDetails"]["scores"]["ht"]['away'])
-    
-        home_team_ft_goals.append(live_data["matchDetails"]["scores"]["ft"]['home'])
-        away_team_ft_goals.append(live_data["matchDetails"]["scores"]["ft"]['away'])
-
-    number_of_games_that_have_not_happened = number_of_games - len(home_team_ht_goals)
+    number_of_games_that_have_not_happened = number_of_games - len(home_team_ft_goals)
 
     for _ in range(number_of_games_that_have_not_happened):
         match_officials.append('')
@@ -201,43 +286,54 @@ def return_stats_info(
     away_fouls = []
     away_corners = []
 
-    for match_id, data in match_stats_entries.items():
-        
+    for _, data in match_stats_entries.items():
+
         if len(data) == 0:
             continue
 
-        if 'cornerTaken' not in data[1]['stats'].keys():
+        side_1 = data[0]['side']
+        side_2 = data[1]['side']
+        
+        if side_1.lower() == "home":
+            home_data = data[0]['stats']
+            away_data = data[1]['stats']
+
+        elif side_2.lower() == "home":
+            home_data = data[1]['stats']
+            away_data = data[0]['stats']
+
+        if 'cornerTaken' not in home_data.keys():
             home_corners.append(0)
         else:
-            home_corners.append(data[1]['stats']['cornerTaken'])
+            home_corners.append(home_data['cornerTaken'])
 
-        if 'cornerTaken' not in data[0]['stats'].keys():
+        if 'cornerTaken' not in away_data.keys():
             away_corners.append(0)
 
         else:
-            away_corners.append(data[0]['stats']['cornerTaken'])
+            away_corners.append(away_data['cornerTaken'])
 
-        if 'ontargetScoringAtt' not in data[1]['stats'].keys():
+        if 'ontargetScoringAtt' not in home_data.keys():
             home_shots_on_target.append(0)
 
         else:
-            home_shots_on_target.append(data[1]['stats']['ontargetScoringAtt'])
+            home_shots_on_target.append(home_data['ontargetScoringAtt'])
 
-        if 'ontargetScoringAtt' not in data[0]['stats'].keys():
+        if 'ontargetScoringAtt' not in away_data.keys():
             away_shots_on_target.append(0)
 
         else:
-            away_shots_on_target.append(data[0]['stats']['ontargetScoringAtt'])
+            away_shots_on_target.append(away_data['ontargetScoringAtt'])
 
-        home_team_red_cards.append(data[1]['stats']['totalRedCard'])
-        home_team_yellow_cards.append(data[1]['stats']['totalYelCard'])
-        home_total_shots.append(data[1]['stats']['totalScoringAtt'])
-        home_fouls.append(data[1]['stats']['fkFoulLost'])
+        home_team_red_cards.append(home_data['totalRedCard'])
+        home_team_yellow_cards.append(home_data['totalYelCard'])
+        home_total_shots.append(home_data['totalScoringAtt'])
+        home_fouls.append(home_data['fkFoulLost'])
         
-        away_team_red_cards.append(data[0]['stats']['totalRedCard'])
-        away_team_yellow_cards.append(data[0]['stats']['totalYelCard'])
-        away_total_shots.append(data[0]['stats']['totalScoringAtt'])
-        away_fouls.append(data[0]['stats']['fkFoulLost'])
+        away_team_red_cards.append(away_data['totalRedCard'])
+        away_team_yellow_cards.append(away_data['totalYelCard'])
+        away_total_shots.append(away_data['totalScoringAtt'])
+        away_fouls.append(away_data['fkFoulLost'])
 
     number_of_games_that_have_not_happened = 380 - len(home_team_red_cards)
 

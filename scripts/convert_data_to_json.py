@@ -1,6 +1,6 @@
 from scripts import return_entries
-from utils import create_api_urls, slugify
-import json
+from utils import create_api_urls
+from utils import save_json
 
 from utils.client_api import APIClient
 
@@ -28,13 +28,12 @@ def convert_home_away_id_to_json(
             api_urls_matchweek = api_urls_matchweek,
             mode = "matchweek"
         )
-        
-        with open(path, 'w', encoding="utf-8") as fp:
-            json.dump(
-                results_matchweek["home_away_dict_match_id"],
-                fp,
-                indent=4
-            )
+
+        save_json(
+            path,
+            results_matchweek["home_away_dict_match_id"]
+        )
+
     finally:
         client.close()
 
@@ -64,12 +63,10 @@ def convert_raw_ids_to_json(
             mode = "matchweek"
         )
 
-        with open(path, 'w', encoding="utf-8") as fp:
-            json.dump(
-                results_matchweek["match_ids_raw"],
-                fp,
-                indent=4
-            )
+        save_json(
+            path,
+            results_matchweek["match_ids_raw"]
+        )
 
     finally:
         client.close()
@@ -99,12 +96,10 @@ def convert_match_id_datetime_to_json(
             mode = "matchweek"
         )
 
-        with open(path, 'w', encoding="utf-8") as fp:
-            json.dump(
-                results_matchweek['match_id_kickoff_time'],
-                fp,
-                indent=4
-            )
+        save_json(
+            path, 
+            results_matchweek['match_id_kickoff_time']
+        )
 
     finally:
         client.close()
@@ -138,12 +133,10 @@ def convert_momentum_to_json(
             match_ids_raw = match_ids
         )
 
-        with open(path, 'w', encoding="utf-8") as fp:
-            json.dump(
-                momentum_entries,
-                fp,
-                indent=4
-            )
+        save_json(
+            path, 
+            momentum_entries
+        )
 
     finally:
         client.close()
@@ -176,12 +169,10 @@ def convert_stats_to_json(
             match_ids_raw=match_ids
         )
 
-        with open(path, 'w', encoding="utf-8") as fp:
-            json.dump(
-                stats_entries,
-                fp,
-                indent=4
-            )
+        save_json(
+            path,
+            stats_entries
+        )
 
     finally:
         client.close()

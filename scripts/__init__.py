@@ -5,6 +5,12 @@ from .return_data import (
     return_stats_info
 )
 
+from .return_data_new_test import (
+    return_match_official,
+    return_momentum_info_live,
+    return_stats_info_live
+)
+
 from .convert_data_to_json import (
     convert_home_away_id_to_json,
     convert_raw_ids_to_json,
@@ -18,6 +24,10 @@ __all__ = [
     "return_home_away_teams",
     "return_momentum_info",
     "return_stats_info",
+
+    "return_match_official",
+    "return_momentum_info_live",
+    "return_stats_info_live",
     
     "convert_home_away_id_to_json",
     "convert_raw_ids_to_json",

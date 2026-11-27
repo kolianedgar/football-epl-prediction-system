@@ -2,6 +2,14 @@ import re
 import numpy as np
 import pandas as pd
 
+def _change_matchweek(url, matchweek):
+    pattern = r"(matchweek=)\d+"
+    return re.sub(pattern, rf"\g<1>{matchweek}", url)
+
+def _change_match_id(url, match_id):
+    pattern = r"(/matches/)\d+"
+    return re.sub(pattern, rf"\g<1>{match_id}", url)
+
 def slugify(name):
     return re.sub(r"-+", "-", re.sub(
         r"[^a-z0-9]+", "-", name.lower()
@@ -30,14 +38,23 @@ def determine_result_of_ft(row):
         return pd.NA
     elif row['FTHG'] == row['FTAG']:
         return 'D'
-    
-def _change_matchweek(url, matchweek):
-    pattern = r"(matchweek=)\d+"
-    return re.sub(pattern, rf"\g<1>{matchweek}", url)
 
-def _change_match_id(url, match_id):
-    pattern = r"(/matches/)\d+"
-    return re.sub(pattern, rf"\g<1>{match_id}", url)
+def check_if_game_is_ongoing(
+    momentum_entry = None
+):
+    if momentum_entry is None:
+        raise ValueError("momentum_entry is None")
+    
+    live_data = momentum_entry.get('liveData')
+    match_details = live_data.get('matchDetails')
+
+    match_status = match_details['matchStatus']
+
+    if match_status == 'Playing':
+        return True
+    
+    elif match_status == 'Played':
+        return False
 
 def create_api_urls(
     url_base = None,

@@ -4,7 +4,6 @@ from utils import (
     keep_features_until_certain_one,
     parse_date,
     parse_time,
-    check_missing_values,
     remove_columns,
     report_clean_dataset,
     sort_chronologically,
@@ -12,19 +11,19 @@ from utils import (
     determine_result_of_ht,
     determine_result_of_ft,
     load_json,
-    create_datetime
+    create_datetime,
+    format_team_names
 )
 
 from scripts import (
     return_home_away_teams,
     return_momentum_info,
     return_stats_info,
-
-    convert_home_away_id_to_json,
-    convert_raw_ids_to_json,
     convert_momentum_to_json,
     convert_stats_to_json,
-    convert_match_id_datetime_to_json
+    convert_match_id_datetime_to_json,
+    convert_home_away_id_to_json,
+    convert_raw_ids_to_json
 )
 
 import os
@@ -104,14 +103,13 @@ path_id_kickoff_time = os.getcwd() + "\\data\\primary\\id_kickoff_time.json"
 # Load relevant information from JSON files
 home_away_dict_match_id = load_json(path_home_away_id)    
 match_ids_raw = load_json(path_ids_raw)
-momentum_entries = load_json(path_momentum)
-stats_entries = load_json(path_stats)
 match_id_kickoff_time = load_json(path_id_kickoff_time)
 
 # Gather data from APIs with a shared session:
     # Momentum entries
     # Stats entries
 # Save into separate JSON files
+
 # convert_momentum_to_json(
 #     url_base = url_base_momentum,
 #     match_ids = match_ids_raw,
@@ -124,13 +122,18 @@ match_id_kickoff_time = load_json(path_id_kickoff_time)
 #     path = path_stats
 # )
 
+momentum_entries = load_json(path_momentum)
+stats_entries = load_json(path_stats)
+
 # Get complex Dictionary Structures from JSON files
 results_home_away = return_home_away_teams(
     home_away_dict_match_id=home_away_dict_match_id
 )
+
 results_momentum = return_momentum_info(
     match_momentum_entries = momentum_entries
 )
+
 results_stats = return_stats_info(
     match_stats_entries = stats_entries
 )
@@ -149,8 +152,12 @@ for datetime in date_times_full:
 # Create and populate the final tabular dataset with ready-to-use values
 df_new_data = pd.DataFrame(
     columns=[
+        'Date',
         'HomeTeam',
         'AwayTeam',
+        'FTHG',
+        'FTAG',
+        'FTR',
         'HTHG',
         'HTAG',
         'HTR',
@@ -166,10 +173,7 @@ df_new_data = pd.DataFrame(
         'HY',
         'AY',
         'HR',
-        'AR',
-        'HomeElo',
-        'AwayElo',
-        'EloDifference'
+        'AR'
     ]
 )
 
@@ -184,32 +188,47 @@ df_new_data["AwayTeam"] = df_new_data["AwayTeam"].replace(to_replace=r'-', value
 df_new_data["HomeTeam"] = df_new_data["HomeTeam"].str.title()
 df_new_data["AwayTeam"] = df_new_data["AwayTeam"].str.title()
 
-# Populate home-team-related metrics: half-time goals, shots, ...
-df_new_data["HTHG"] = pd.Series(results_momentum['home_team_ht_goals'])
-df_new_data["HS"] = pd.Series(results_stats['home_total_shots'])
-df_new_data["HST"] = pd.Series(results_stats['home_shots_on_target'])
-df_new_data["HF"] = pd.Series(results_stats['home_fouls'])
-df_new_data["HC"] = pd.Series(results_stats['home_corners'])
-df_new_data["HY"] = pd.Series(results_stats['home_team_yellow_cards'])
-df_new_data["HR"] = pd.Series(results_stats['home_team_red_cards'])
-df_new_data["FTHG"] = pd.Series(results_momentum['home_team_ft_goals'])
+df_new_data["HomeTeam"] = format_team_names(df_new_data, team_column_name="HomeTeam")
+df_new_data["AwayTeam"] = format_team_names(df_new_data, team_column_name="AwayTeam")
 
-# Populate away-team-related metrics: half-time goals, shots, ...
-df_new_data["HTAG"] = pd.Series(results_momentum['away_team_ht_goals'])
-df_new_data["AS"] = pd.Series(results_stats['away_total_shots'])
-df_new_data["AST"] = pd.Series(results_stats['away_shots_on_target'])
-df_new_data["AF"] = pd.Series(results_stats['away_fouls'])
-df_new_data["AC"] = pd.Series(results_stats['away_corners'])
-df_new_data["AY"] = pd.Series(results_stats['away_team_yellow_cards'])
-df_new_data["AR"] = pd.Series(results_stats['away_team_red_cards'])
+# Populate home-team-related metrics: half-time goals, shots, ...
+df_new_data["FTHG"] = pd.Series(results_momentum['home_team_ft_goals'])
 df_new_data["FTAG"] = pd.Series(results_momentum['away_team_ft_goals'])
 
-# Populate referee names into the dataset
+df_new_data["HTHG"] = pd.Series(results_momentum['home_team_ht_goals'])
+df_new_data["HTAG"] = pd.Series(results_momentum['away_team_ht_goals'])
+
 df_new_data["Referee"] = pd.Series(results_momentum['match_officials'])
 
-# Calculate Values and Populate HTR and FTR columns
-df_new_data['HTR'] = df_new_data.apply(determine_result_of_ht, axis=1)
+clean_names = df_new_data["Referee"].fillna("").astype(str).str.strip()
+
+# Extract first initial and last word
+first_initial = clean_names.str[0].str.upper()
+last_name = clean_names.str.split().str[-1].str.capitalize()
+
+df_new_data["Referee"] = first_initial + " " + last_name
+df_new_data.loc[clean_names == "", "Referee"] = ""
+
+df_new_data["HS"] = pd.Series(results_stats['home_total_shots'])
+df_new_data["AS"] = pd.Series(results_stats['away_total_shots'])
+
+df_new_data["HST"] = pd.Series(results_stats['home_shots_on_target'])
+df_new_data["AST"] = pd.Series(results_stats['away_shots_on_target'])
+
+df_new_data["HF"] = pd.Series(results_stats['home_fouls'])
+df_new_data["AF"] = pd.Series(results_stats['away_fouls'])
+
+df_new_data["HC"] = pd.Series(results_stats['home_corners'])
+df_new_data["AC"] = pd.Series(results_stats['away_corners'])
+
+df_new_data["HY"] = pd.Series(results_stats['home_team_yellow_cards'])
+df_new_data["AY"] = pd.Series(results_stats['away_team_yellow_cards'])
+
+df_new_data["HR"] = pd.Series(results_stats['home_team_red_cards'])
+df_new_data["AR"] = pd.Series(results_stats['away_team_red_cards'])
+
 df_new_data['FTR'] = df_new_data.apply(determine_result_of_ft, axis=1)
+df_new_data['HTR'] = df_new_data.apply(determine_result_of_ht, axis=1)
 
 # Populate Date-related columns of the dataset
 df_new_data['Date'] = dates
@@ -251,13 +270,13 @@ df_new_data = df_new_data.drop(columns=['Time'])
 df_without_date_time = df_new_data.drop(columns=['DateTime'])
 df_new_full = pd.concat([df, df_without_date_time])
 df_new_full = df_new_full.drop(columns=['Div'])
-df_new_full = df_new_full.drop_duplicates()
+df_new_full.drop_duplicates()
 
 # Dataset without Div, Date, Time
 # Relevant column remaining: DateTime
 df_new_full_with_date_time = pd.concat([df, df_new_data]).drop_duplicates()
 df_new_full_with_date_time = df_new_full_with_date_time.drop(columns=['Date', 'Div'])
-df_new_full_with_date_time = df_new_full_with_date_time.drop_duplicates()
+# df_new_full_with_date_time = df_new_full_with_date_time.drop_duplicates()
 
 # Add ELO-related features to the dataset
 # Features added: HomeElo, AwayElo, EloDifference
@@ -286,8 +305,14 @@ df_new_elo_date_time.insert(0, "DateTime", datetime_col)
 new_matches = df_new_elo_date_time[df_new_elo_date_time['FTR'].isna()]
 
 # Separate matches that have already happened
-old_matches = df_new_elo[df_new_elo['FTR'].notna()]
+old_matches = df_new_elo[df_new_elo['FTHG'] != -1]
+old_matches.drop_duplicates()
 
 # Save datasets into separate CSV files
 old_matches.to_csv(os.getcwd() + "\\data\\primary\\all_matches.csv", index=False)
+
+print(len(old_matches.index))
+
+# new_matches["MatchID"] = pd.Series(match_ids_raw)
 new_matches.to_csv(os.getcwd() + "\\data\\primary\\new_matches.csv", index=False)
+print(new_matches.columns.tolist())

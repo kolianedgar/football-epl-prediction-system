@@ -1,4 +1,5 @@
 import pandas as pd
+import re
 
 def remove_invalid_rows(
     df,
@@ -70,6 +71,8 @@ def create_datetime(
 
     df[datetime_column_name] = pd.to_datetime(df[date_column_name].astype(str) + ' ' + df[time_column_name].astype(str))
     
+    df[date_column_name] = pd.to_datetime(df[date_column_name])
+
     return df[datetime_column_name]
 
 def check_missing_values(
@@ -115,3 +118,50 @@ def sort_chronologically(
 
         elif datetime_column is None:
             raise ValueError("datetime_column is invalid")
+
+def format_team_names(
+    df,
+    team_column_name = ''
+):
+    if len(team_column_name) == 0:
+        raise ValueError("Please provide a valid column name")
+
+    if team_column_name not in df.columns.tolist():
+        raise ValueError(f"{team_column_name} not found in the DataFrame")
+
+    mapping = {
+        "Brighton And Hove Albion": "Brighton",
+        "Manchester City": "Man City",
+        "Manchester United": "Man United",
+        "Leeds United": "Leeds",
+        "Tottenham Hotspur": "Tottenham",
+        "Hull City": "Hull",
+        "Newcastle United": "Newcastle",
+        "Coventry City": "Coventry",
+        "Ipswich Town": "Ipswich",
+        "Nottingham Forest": "Nott'm Forest"
+    }
+
+    df[team_column_name] = df[team_column_name].replace(mapping, regex=True)
+    
+    return df[team_column_name]
+
+def convert_datetime_to_local(
+    df,
+    datetime_column_name = '',
+    datetime_column_name_new = ''
+):
+    if len(datetime_column_name) == 0:
+        raise ValueError("Please provide a valid name for the DateTime column")
+    
+    elif datetime_column_name not in df.columns.tolist():
+        raise ValueError(f"{datetime_column_name} not found in the DataFrame")
+
+    if len(datetime_column_name_new) == 0:
+        datetime_column_name_new = "DateTime_Local"
+
+    df[datetime_column_name] = pd.to_datetime(df[datetime_column_name])
+    df[datetime_column_name_new] = df[datetime_column_name].dt.tz_localize('GMT').dt.tz_convert('Europe/Berlin')
+    df[datetime_column_name_new] = pd.to_datetime(df[datetime_column_name_new])
+
+    return df[datetime_column_name_new]
