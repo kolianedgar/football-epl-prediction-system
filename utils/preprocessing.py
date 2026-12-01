@@ -86,9 +86,9 @@ def check_missing_values(
 
 def sort_chronologically(
     df,
-    date_column = None,
+    date_column = '',
     mode = "date",
-    datetime_column = None
+    datetime_column = ''
 ):
 
     if mode.lower() not in ['date', 'datetime']:
@@ -99,24 +99,21 @@ def sort_chronologically(
             raise ValueError(f"Column {date_column} not found")
 
         if date_column is not None:
-            df.sort_values(by=date_column, inplace=True)
-            df.reset_index(drop=True, inplace=True)
+            df = df.sort_values(by=date_column, inplace=True).reset_index(drop=True)
             return df
         
-        elif date_column is None:
-            raise ValueError("date_column is invalid")
+        elif len(date_column) == 0:
+            raise ValueError("Name of date_column is empty")
 
     if mode.lower() == 'datetime':
         if datetime_column not in df.columns:
             raise ValueError(f"Column {datetime_column} not found")
 
-        if datetime_column is not None:
-            df.sort_values(by=datetime_column, ascending = True)
-            df.drop(columns=datetime_column).reset_index(drop=True)
-
+        if len(datetime_column) != 0:
+            df = df.sort_values(by=datetime_column, ascending = True).reset_index(drop=True)
             return df
 
-        elif datetime_column is None:
+        else:
             raise ValueError("datetime_column is invalid")
 
 def format_team_names(

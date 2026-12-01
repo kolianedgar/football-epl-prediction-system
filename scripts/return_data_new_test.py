@@ -371,35 +371,46 @@ def return_stats_info(
         if len(data) == 0:
             continue
 
-        if 'cornerTaken' not in data[1]['stats'].keys():
+        side_1 = data[0]['side']
+        side_2 = data[1]['side']
+        
+        if side_1.lower() == "home":
+            home_data = data[0]['stats']
+            away_data = data[1]['stats']
+
+        elif side_2.lower() == "home":
+            home_data = data[1]['stats']
+            away_data = data[0]['stats']
+
+        if 'cornerTaken' not in home_data.keys():
             home_corners.append(0)
         else:
-            home_corners.append(data[1]['stats']['cornerTaken'])
+            home_corners.append(home_data['cornerTaken'])
 
-        if 'cornerTaken' not in data[0]['stats'].keys():
+        if 'cornerTaken' not in away_data.keys():
             away_corners.append(0)
         else:
-            away_corners.append(data[0]['stats']['cornerTaken'])
+            away_corners.append(away_data['cornerTaken'])
 
-        if 'ontargetScoringAtt' not in data[1]['stats'].keys():
+        if 'ontargetScoringAtt' not in home_data.keys():
             home_shots_on_target.append(0)
         else:
-            home_shots_on_target.append(data[1]['stats']['ontargetScoringAtt'])
+            home_shots_on_target.append(home_data['ontargetScoringAtt'])
 
-        if 'ontargetScoringAtt' not in data[0]['stats'].keys():
+        if 'ontargetScoringAtt' not in away_data.keys():
             away_shots_on_target.append(0)
         else:
-            away_shots_on_target.append(data[0]['stats']['ontargetScoringAtt'])
+            away_shots_on_target.append(away_data['ontargetScoringAtt'])
 
-        home_team_red_cards.append(data[1]['stats']['totalRedCard'])
-        home_team_yellow_cards.append(data[1]['stats']['totalYelCard'])
-        home_total_shots.append(data[1]['stats']['totalScoringAtt'])
-        home_fouls.append(data[1]['stats']['fkFoulLost'])
+        home_team_red_cards.append(home_data['totalRedCard'])
+        home_team_yellow_cards.append(home_data['totalYelCard'])
+        home_total_shots.append(home_data['totalScoringAtt'])
+        home_fouls.append(home_data['fkFoulLost'])
         
-        away_team_red_cards.append(data[0]['stats']['totalRedCard'])
-        away_team_yellow_cards.append(data[0]['stats']['totalYelCard'])
-        away_total_shots.append(data[0]['stats']['totalScoringAtt'])
-        away_fouls.append(data[0]['stats']['fkFoulLost'])
+        away_team_red_cards.append(away_data['totalRedCard'])
+        away_team_yellow_cards.append(away_data['totalYelCard'])
+        away_total_shots.append(away_data['totalScoringAtt'])
+        away_fouls.append(away_data['fkFoulLost'])
 
     number_of_games_that_have_not_happened = 380 - len(home_team_red_cards)
 

@@ -23,7 +23,7 @@ def determine_result_of_ht(row):
     elif row['HTHG'] < row['HTAG']:
         return 'A'
     elif row['HTHG'] == np.nan and row['HTAG'] == np.nan:
-        return pd.NA
+        return None
     elif row['HTHG'] == row['HTAG']:
         return 'D'
 
@@ -34,8 +34,8 @@ def determine_result_of_ft(row):
         return 'H'
     elif row['FTHG'] < row['FTAG']:
         return 'A'
-    elif row['FTHG'] == np.nan and row['FTAG'] == np.nan:
-        return pd.NA
+    elif row['FTHG'] is None and row['FTAG'] is None:
+        return None
     elif row['FTHG'] == row['FTAG']:
         return 'D'
 
