@@ -99,7 +99,11 @@ def sort_chronologically(
             raise ValueError(f"Column {date_column} not found")
 
         if date_column is not None:
+<<<<<<< HEAD
             df = df.sort_values(by=date_column, ascending=True).reset_index(drop=True)
+=======
+            df = df.sort_values(by=date_column, inplace=True).reset_index(drop=True)
+>>>>>>> 6aede7ba4fd6b0224732cdf9fe0258b0cba7ece0
             return df
         
         elif len(date_column) == 0:
