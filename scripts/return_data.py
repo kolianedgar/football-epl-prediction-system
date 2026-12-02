@@ -4,6 +4,171 @@ from utils import (
 
 import requests
 import time
+from datetime import datetime
+
+def extract_teams(
+    match_info = None
+):
+    if match_info is None:
+        raise ValueError('match_info is invalid')
+
+    home_team = match_info['contestant'][0]['name']   # home team
+    away_team = match_info['contestant'][1]['name']    # away team
+
+    return home_team, away_team
+
+def extract_minute(
+    live_data = None
+):
+    if live_data is None:
+        raise ValueError('live_data is invalid')
+
+    match_details = live_data.get('matchDetails')
+
+    if match_details is None:
+        print('matchDetails for the given live_data is invalid')
+        return
+
+    period_id = match_details['periodId']
+
+    if period_id == 14:
+        return match_details['matchLengthMin']
+    
+    return match_details.get('matchTime')
+    
+def extract_stats_at_the_moment(
+    match_stats_entry = None
+):
+    if match_stats_entry is None:
+        raise ValueError('match_stats_entry is invalid')
+
+    data = match_stats_entry
+
+    #
+    # data follows the following structure:
+    #   [
+    #       {
+    #           "side": "home",
+    #           ...
+    #       },
+    #       {
+    #           "side": "away",
+    #           ...
+    #       }
+    #   ]
+    #
+
+    side_1 = data[0]['side']
+    side_2 = data[1]['side']
+    
+    if side_1.lower() == "home":
+        home_data = data[0]['stats']
+        away_data = data[1]['stats']
+
+    elif side_2.lower() == "home":
+        home_data = data[1]['stats']
+        away_data = data[0]['stats']
+
+    else:
+        raise ValueError('Could not identify home and away teams')
+    
+    return {
+        'HR': home_data.get('totalRedCard', 0),
+        'HY': home_data.get('totalYelCard', 0),
+        'HS': home_data.get('totalScoringAtt', 0),
+        'HST': home_data.get('ontargetScoringAtt', 0),
+        'HF': home_data.get('fkFoulLost', 0),
+        'HC': home_data.get('cornerTaken', 0),  
+        'AR': away_data.get('totalRedCard', 0),
+        'AY': away_data.get('totalYelCard', 0),
+        'AS': away_data.get('totalScoringAtt', 0),
+        'AST': away_data.get('ontargetScoringAtt', 0),
+        'AF': away_data.get('fkFoulLost', 0),
+        'AC': away_data.get('cornerTaken', 0),
+    }
+
+def return_current_goals_home_away(
+    live_data = None
+):
+    if live_data is None:
+        raise ValueError("live_data is invalid")
+
+    goals_home = live_data['matchDetails']['scores']['total']['home']
+    goals_away = live_data['matchDetails']['scores']['total']['away']
+
+    return goals_home, goals_away
+
+def return_half(
+    live_data = None
+):
+    if live_data is None:
+        raise ValueError("live_data is invalid")
+    
+    match_details = live_data.get('matchDetails')
+    if match_details is None:
+        return None
+    
+    return match_details['periodId']
+
+def create_momentum_stats_snapshots(
+    period_id,
+    minute,
+    home_goals,
+    away_goals,
+    stats_at_the_moment = None
+):
+
+    if stats_at_the_moment is None:
+        raise ValueError('stats_at_the_moment is invalid')
+
+    return {
+        minute: {
+            'period_id': period_id,
+            'home_goals': home_goals,
+            'away_goals': away_goals,
+            'stats': stats_at_the_moment
+        }
+    }
+
+def return_entries_single_match(
+    match_id,
+    client = None,
+    api_url_momentum = None,
+    api_url_stats = None,
+    mode = "momentum"
+):
+
+    if client is None:
+        raise ValueError("client is invalid")
+    
+    if mode not in ['momentum', 'stats']:
+        raise ValueError(f"Mode {mode} is invalid")
+    
+    if mode == "stats":
+        if api_url_stats is None:
+            raise ValueError("api_urls_stats is invalid")
+
+        api_url = api_url_stats
+
+    else:
+        if api_url_momentum is None:
+            raise ValueError("api_urls_momentum is invalid")
+
+        api_url = api_url_momentum
+
+    entries = {}
+
+    try:
+        data = client.get(api_url)
+
+        entries[match_id] = data
+
+    except requests.exceptions.JSONDecodeError as e:
+        print(
+            f"Request failed for match {match_id}: {e}"
+        )
+
+    return entries
 
 def return_entries(
     client = None,
@@ -116,93 +281,19 @@ def return_home_away_teams(
             'away_teams_full': away_teams_full
         }
 
-# def return_momentum_info(
-#     match_momentum_entries = None
-# ):
-#     if match_momentum_entries is None:
-#         raise ValueError("match_momentum_entries is invalid")
-
-#     match_officials = []
-#     home_team_ht_goals = []
-#     away_team_ht_goals = []
-#     home_team_ft_goals = []
-#     away_team_ft_goals = []
-
-#     number_of_games = 380
-
-#     for idx, data in match_momentum_entries.items():
-#         match_info = data.get('matchInfo')
-#         live_data = data.get('liveData')
-
-#         if live_data is None:
-#             if len(data.keys()) == 0:
-#                 continue
-                
-#             print(f"Missing liveData for the match {idx}. Available keys:", data.keys())
-#             continue
-
-#         if match_info is None:
-#             print(f"matchInfo about match with ID {idx} is not available yet")
-#             continue
-
-#         match_officials_entries = live_data['matchDetailsExtra']['matchOfficial'][0]
-        
-#         match_officials.append(match_officials_entries['firstName'] + ' ' + match_officials_entries['lastName'])
-    
-#         if "ht" not in live_data["matchDetails"]["scores"].keys():
-#             home_team_ht_goals.append(live_data["matchDetails"]["scores"]["total"]['home'])
-#             away_team_ht_goals.append(live_data["matchDetails"]["scores"]["total"]['away'])
-    
-#             print(f"Half-time results for game with ID {idx} are not yet available.")
-#             print("Using the information that is available.")
-#             continue
-            
-#         home_team_ht_goals.append(live_data["matchDetails"]["scores"]["ht"]['home'])
-#         away_team_ht_goals.append(live_data["matchDetails"]["scores"]["ht"]['away'])
-    
-#         home_team_ft_goals.append(live_data["matchDetails"]["scores"]["ft"]['home'])
-#         away_team_ft_goals.append(live_data["matchDetails"]["scores"]["ft"]['away'])
-
-#     number_of_games_that_have_not_happened = number_of_games - len(home_team_ht_goals)
-
-#     for _ in range(number_of_games_that_have_not_happened):
-#         match_officials.append('')
-#         home_team_ht_goals.append(-1)
-#         away_team_ht_goals.append(-1)
-#         home_team_ft_goals.append(-1)
-#         away_team_ft_goals.append(-1)
-
-#     return {
-#         'match_officials': match_officials,
-#         'home_team_ht_goals': home_team_ht_goals,
-#         'away_team_ht_goals': away_team_ht_goals,
-#         'home_team_ft_goals': home_team_ft_goals,
-#         'away_team_ft_goals': away_team_ft_goals
-#     }
-
-def _return_match_official(
+def return_match_official(
     live_data = None
 ):
 
     if live_data is None:
         raise ValueError("live_data is invalid")
-    
+
     return (
         live_data['matchDetailsExtra']['matchOfficial'][0]['firstName'] + 
         ' ' + 
         live_data['matchDetailsExtra']['matchOfficial'][0]['lastName']
     )
-
-def _return_half(
-    live_data = None
-):
-    if live_data is None:
-        raise ValueError("live_data is invalid")
     
-    match_details = live_data['matchDetails']
-    
-    return match_details['periodId']
-
 def return_momentum_info(
     match_momentum_entries = None
 ):
@@ -231,21 +322,21 @@ def return_momentum_info(
         if match_info is None:
             print(f"matchInfo about match with ID {idx} is not available yet")
             continue
-        
-        match_officials.append(_return_match_official(data))
 
-        if _return_half(data) == 2:
+        match_officials.append(return_match_official(live_data))
+        
+        if return_half(live_data) == 2:
             home_team_ht_goals.append(live_data["matchDetails"]["scores"]["ht"]['home'])
             away_team_ht_goals.append(live_data["matchDetails"]["scores"]["ht"]['away'])
 
-        elif _return_half(data) == 14:
+        elif return_half(live_data) == 14:
             home_team_ht_goals.append(live_data["matchDetails"]["scores"]["ht"]['home'])
             away_team_ht_goals.append(live_data["matchDetails"]["scores"]["ht"]['away'])
 
             home_team_ft_goals.append(live_data['matchDetails']['scores']['ft']['home'])
             away_team_ft_goals.append(live_data['matchDetails']['scores']['ft']['away'])
             
-        if _return_half(data) == 1:
+        if return_half(live_data) == 1:
             print(f"Half-time results for game with ID {idx} are not yet available.")
             continue
             

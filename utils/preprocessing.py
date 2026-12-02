@@ -86,9 +86,9 @@ def check_missing_values(
 
 def sort_chronologically(
     df,
-    date_column = None,
+    date_column = '',
     mode = "date",
-    datetime_column = None
+    datetime_column = ''
 ):
 
     if mode.lower() not in ['date', 'datetime']:
@@ -99,31 +99,28 @@ def sort_chronologically(
             raise ValueError(f"Column {date_column} not found")
 
         if date_column is not None:
-            df.sort_values(by=date_column, inplace=True)
-            df.reset_index(drop=True, inplace=True)
+            df = df.sort_values(by=date_column, ascending=True).reset_index(drop=True)
             return df
         
-        elif date_column is None:
-            raise ValueError("date_column is invalid")
+        elif len(date_column) == 0:
+            raise ValueError("Name of date_column is empty")
 
     if mode.lower() == 'datetime':
         if datetime_column not in df.columns:
             raise ValueError(f"Column {datetime_column} not found")
 
-        if datetime_column is not None:
-            df.sort_values(by=datetime_column, ascending = True)
-            df.drop(columns=datetime_column).reset_index(drop=True)
-
+        if len(datetime_column) != 0:
+            df = df.sort_values(by=datetime_column, ascending = True).reset_index(drop=True)
             return df
 
-        elif datetime_column is None:
+        else:
             raise ValueError("datetime_column is invalid")
 
 def format_team_names(
     df,
     team_column_name = ''
 ):
-    if len(team_column_name) == 0:
+    if not team_column_name:
         raise ValueError("Please provide a valid column name")
 
     if team_column_name not in df.columns.tolist():
@@ -147,21 +144,40 @@ def format_team_names(
     return df[team_column_name]
 
 def convert_datetime_to_local(
-    df,
-    datetime_column_name = '',
-    datetime_column_name_new = ''
-):
-    if len(datetime_column_name) == 0:
-        raise ValueError("Please provide a valid name for the DateTime column")
+    df: pd.DataFrame,
+    datetime_column_name: str = '',
+    datetime_column_name_new: str = ''
+) -> pd.Series:
     
-    elif datetime_column_name not in df.columns.tolist():
+    if not datetime_column_name:
+        raise ValueError("Please provide a valid name for the DateTime column")
+    if datetime_column_name not in df.columns:
         raise ValueError(f"{datetime_column_name} not found in the DataFrame")
 
-    if len(datetime_column_name_new) == 0:
+    if not datetime_column_name_new:
         datetime_column_name_new = "DateTime_Local"
 
-    df[datetime_column_name] = pd.to_datetime(df[datetime_column_name])
-    df[datetime_column_name_new] = df[datetime_column_name].dt.tz_localize('GMT').dt.tz_convert('Europe/Berlin')
-    df[datetime_column_name_new] = pd.to_datetime(df[datetime_column_name_new])
+    # Compute on a temporary Series instead of mutating df
+    utc_series = pd.to_datetime(df[datetime_column_name])
+    local_series = utc_series.dt.tz_localize('GMT').dt.tz_convert('Europe/Berlin')
 
-    return df[datetime_column_name_new]
+    return local_series.rename(datetime_column_name_new)
+
+def standardise_referee_name(
+    df,
+    referee_column_name=''
+):
+    if len(referee_column_name) == 0:
+        raise ValueError('name of the referee column is empty')
+    
+    if referee_column_name not in df.columns:
+        raise ValueError(f'{referee_column_name} not found in the columns of DataFrame')
+
+    df[referee_column_name] = df[referee_column_name].str.split()
+
+    first_initials = df[referee_column_name].str[0].str[0]
+    last_names = df[referee_column_name].str[-1]
+
+    df[referee_column_name] = first_initials + ' ' + last_names
+
+    return df[referee_column_name]

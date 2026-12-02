@@ -12,7 +12,9 @@ from utils import (
     determine_result_of_ft,
     load_json,
     create_datetime,
-    format_team_names
+    format_team_names,
+    standardise_referee_name,
+    convert_datetime_to_local
 )
 
 from scripts import (
@@ -25,6 +27,7 @@ from scripts import (
     convert_home_away_id_to_json,
     convert_raw_ids_to_json
 )
+
 
 import os
 import pandas as pd
@@ -200,14 +203,10 @@ df_new_data["HTAG"] = pd.Series(results_momentum['away_team_ht_goals'])
 
 df_new_data["Referee"] = pd.Series(results_momentum['match_officials'])
 
-clean_names = df_new_data["Referee"].fillna("").astype(str).str.strip()
-
-# Extract first initial and last word
-first_initial = clean_names.str[0].str.upper()
-last_name = clean_names.str.split().str[-1].str.capitalize()
-
-df_new_data["Referee"] = first_initial + " " + last_name
-df_new_data.loc[clean_names == "", "Referee"] = ""
+df_new_data['Referee'] = standardise_referee_name(
+    df=df,
+    referee_column_name='Referee'
+)
 
 df_new_data["HS"] = pd.Series(results_stats['home_total_shots'])
 df_new_data["AS"] = pd.Series(results_stats['away_total_shots'])
@@ -297,9 +296,22 @@ df_new_elo_date_time = add_elo_columns_to_dataframe(
     ftr="FTR"
 )
 
+df_new_elo_date_time['matchID'] = pd.Series(pd.NA, index=df_new_elo_date_time.index, dtype="string")
+
+if match_ids_raw:
+    col_idx = df_new_elo_date_time.columns.get_loc('matchID')
+    df_new_elo_date_time.iloc[-len(match_ids_raw):, col_idx] = match_ids_raw
+
+match_id_column = df_new_elo_date_time.pop('matchID')
+df_new_elo_date_time.insert(0, 'matchID', match_id_column)
+
 # Bring DateTime column, making it the first
 datetime_col = df_new_elo_date_time.pop('DateTime')
-df_new_elo_date_time.insert(0, "DateTime", datetime_col)
+df_new_elo_date_time.insert(1, "DateTime", datetime_col)
+
+df_new_elo_date_time['DateTime_local'] = convert_datetime_to_local(df_new_elo_date_time, 'DateTime', 'DateTime_local')
+datetime_local_col = df_new_elo_date_time.pop('DateTime_local')
+df_new_elo_date_time.insert(2, 'DateTime_local', datetime_local_col)
 
 # Separate matches that have not happened yet
 new_matches = df_new_elo_date_time[df_new_elo_date_time['FTR'].isna()]
@@ -311,8 +323,8 @@ old_matches.drop_duplicates()
 # Save datasets into separate CSV files
 old_matches.to_csv(os.getcwd() + "\\data\\primary\\all_matches.csv", index=False)
 
-print(len(old_matches.index))
+# print(len(old_matches.index))
 
-# new_matches["MatchID"] = pd.Series(match_ids_raw)
 new_matches.to_csv(os.getcwd() + "\\data\\primary\\new_matches.csv", index=False)
-print(new_matches.columns.tolist())
+
+# print(new_matches.columns.tolist())
