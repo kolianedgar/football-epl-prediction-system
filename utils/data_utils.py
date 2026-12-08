@@ -6,7 +6,7 @@ def _change_matchweek(url, matchweek):
     pattern = r"(matchweek=)\d+"
     return re.sub(pattern, rf"\g<1>{matchweek}", url)
 
-def _change_match_id(url, match_id):
+def change_match_id(url, match_id):
     pattern = r"(/matches/)\d+"
     return re.sub(pattern, rf"\g<1>{match_id}", url)
 
@@ -40,22 +40,32 @@ def determine_result_of_ft(row):
         return 'D'
 
 def check_if_game_is_ongoing(
-    momentum_entry = None
+    match_momentum = None
 ):
-    if momentum_entry is None:
-        raise ValueError("momentum_entry is None")
-    
-    live_data = momentum_entry.get('liveData')
+    if not match_momentum:
+        raise ValueError("match_momentum is None")
+
+    live_data = match_momentum.get('liveData')
+
+    if not live_data:
+        raise KeyError('liveData not found in match_momentum')
+
     match_details = live_data.get('matchDetails')
 
-    match_status = match_details['matchStatus']
+    if not match_details:
+        raise KeyError('matchDetails not found in liveData')
 
-    if match_status == 'Playing':
+    match_status = match_details.get('matchStatus')
+
+    if not match_status:
+        raise KeyError('matchStatus not found in matchDetails')
+    
+    elif match_status == 'Playing':
         return True
     
     elif match_status == 'Played':
         return False
-
+    
 def create_api_urls(
     url_base = None,
     number_of_matchweeks = 38,
@@ -84,7 +94,7 @@ def create_api_urls(
 
     elif mode == "momentum" and match_ids is not None:
         for idx in match_ids:
-            api_urls_momentum.append(_change_match_id(url_base, idx))
+            api_urls_momentum.append(change_match_id(url_base, idx))
 
         return api_urls_momentum
 
@@ -93,6 +103,6 @@ def create_api_urls(
 
     elif mode == "stats" and match_ids is not None:
         for idx in match_ids:
-            api_urls_stats.append(_change_match_id(url_base, idx))
+            api_urls_stats.append(change_match_id(url_base, idx))
 
         return api_urls_stats

@@ -11,15 +11,19 @@ from .return_data import (
     extract_stats_at_the_moment,
     create_momentum_stats_snapshots,
     return_half,
-    return_match_official
+    return_match_official,
+    return_home_away_teams_single_game,
+    return_local_date_and_time,
+    return_upcoming_match_ids
 )
 
-from .live_update import update_match_data
+from .live_update import update_match_data, create_metadata
 
 from .return_data_new_test import (
-    return_match_official,
+    # return_match_official,
     return_momentum_info_live,
-    return_stats_info_live
+    return_stats_info_live,
+
 )
 
 from .convert_data_to_json import (
@@ -44,16 +48,20 @@ __all__ = [
     "create_momentum_stats_snapshots",
     "return_half",
     "return_match_official",
+    "return_upcoming_match_ids",
     
-    "return_match_official",
+    # "return_match_official",
     "return_momentum_info_live",
     "return_stats_info_live",
-    
+    "return_home_away_teams_single_game",
+    "return_local_date_and_time",
+
     "convert_home_away_id_to_json",
     "convert_raw_ids_to_json",
     "convert_momentum_to_json",
     "convert_stats_to_json",
     "convert_match_id_datetime_to_json",
 
-    "update_match_data"
+    "update_match_data",
+    "create_metadata"
 ]

@@ -116,17 +116,6 @@ def return_home_away_teams(
             'away_teams_full': away_teams_full
         }
 
-def return_home_away_teams_single_game(
-    match_info = None
-):
-    if match_info is None:
-        raise ValueError("match_info is invalid")
-
-    return {
-        'home': match_info['contestant'][0]['name'],
-        'away': match_info['contestant'][1]['name']
-    }
-
 def return_match_official(
     live_data = None
 ):

@@ -4,7 +4,11 @@ from utils import (
 
 import requests
 import time
-from datetime import datetime
+from datetime import timedelta
+from zoneinfo import ZoneInfo
+from datetime import datetime as dt
+import pytz
+import pandas as pd
 
 def extract_teams(
     match_info = None
@@ -280,6 +284,60 @@ def return_home_away_teams(
             'home_teams_full': home_teams_full,
             'away_teams_full': away_teams_full
         }
+
+def return_home_away_teams_single_game(
+    match_info = None
+):
+    if match_info is None:
+        raise ValueError("match_info is invalid")
+
+    return {
+        'home': match_info['contestant'][0]['name'],
+        'away': match_info['contestant'][1]['name']
+    }
+
+def return_local_date_and_time(match_id, match_info = None):
+    if not match_info:
+        raise ValueError("match_info is invalid")
+
+    kickoff_local_date = match_info.get('localDate')
+    kickoff_local_time = match_info.get('localTime')
+
+    if not kickoff_local_date:
+        raise KeyError(f'local date of kickoff for the match ID {match_id} not found')
+
+    if not kickoff_local_time:
+        raise KeyError(f'local time of kickoff for the match ID {match_id} not found')
+        
+    kickoff_local_datetime = dt.strptime(str(kickoff_local_date + ' ' + kickoff_local_time), '%Y-%m-%d %H:%M:%S').replace(tzinfo=ZoneInfo('Europe/Berlin'))
+    
+    return kickoff_local_datetime
+
+def return_upcoming_match_ids(
+    df,
+    local_datetime_column_name = '',
+    match_id_column_name = ''
+):
+
+    if not local_datetime_column_name:
+        raise ValueError('Column name for DateTime is invalid')
+
+    if not match_id_column_name:
+        raise ValueError('Column name for MatchID is invalid')
+    
+    if local_datetime_column_name not in df.columns:
+        raise ValueError(f'{local_datetime_column_name} not found in the DataFrame')
+
+    if match_id_column_name not in df.columns:
+        raise ValueError(f'{match_id_column_name} not found in the DataFrame')
+
+    upcoming_match_ids = []
+    for _, row in df.iterrows():
+        if dt.now(ZoneInfo('Europe/Berlin')) + timedelta(minutes=5) >= pd.to_datetime(row[local_datetime_column_name]):
+            match_id = row[match_id_column_name]
+            upcoming_match_ids.append(match_id)
+
+    return upcoming_match_ids
 
 def return_match_official(
     live_data = None

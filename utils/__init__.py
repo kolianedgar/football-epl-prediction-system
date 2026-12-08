@@ -31,7 +31,8 @@ from .data_utils import (
     determine_result_of_ht,
     create_api_urls,
     determine_result_of_ft,
-    check_if_game_is_ongoing
+    check_if_game_is_ongoing,
+    change_match_id
 )
 
 from .save_files import (
@@ -74,6 +75,7 @@ __all__ = [
     "create_api_urls",
     "determine_result_of_ft",
     "check_if_game_is_ongoing",
+    "change_match_id",
 
     # Save Files
     "save_json",

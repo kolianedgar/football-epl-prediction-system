@@ -68,14 +68,14 @@ stats = load_json(
     path = path_stats
 )
 
-# backup_folder_path = create_backup_folder(
-#     dst_dir = path_backup_dst
-# )
+backup_folder_path = create_backup_folder(
+    dst_dir = path_backup_dst
+)
 
-# for file_name in os.listdir(path_primary_files):
-#     backup_data(
-#         src_dir = path_primary_files,
-#         src_file_name = file_name,
-#         dst_dir = backup_folder_path
-#     )
+for file_name in os.listdir(path_primary_files):
+    backup_data(
+        src_dir = path_primary_files,
+        src_file_name = file_name,
+        dst_dir = backup_folder_path
+    )
 

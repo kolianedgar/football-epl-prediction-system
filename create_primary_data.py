@@ -88,20 +88,20 @@ path_id_kickoff_time = os.getcwd() + "\\data\\primary\\id_kickoff_time.json"
     # Kick-off dates and times, keyed by MatchID
 # Save into separate JSON files
 
-# convert_home_away_id_to_json(
-#     url_base = url_base_matchweek,
-#     path = path_home_away_id
-# )
+convert_home_away_id_to_json(
+    url_base = url_base_matchweek,
+    path = path_home_away_id
+)
 
-# convert_raw_ids_to_json(
-#     url_base = url_base_matchweek,
-#     path = path_ids_raw
-# )
+convert_raw_ids_to_json(
+    url_base = url_base_matchweek,
+    path = path_ids_raw
+)
 
-# convert_match_id_datetime_to_json(
-#     url_base = url_base_matchweek,
-#     path = path_id_kickoff_time
-# )
+convert_match_id_datetime_to_json(
+    url_base = url_base_matchweek,
+    path = path_id_kickoff_time
+)
 
 # Load relevant information from JSON files
 home_away_dict_match_id = load_json(path_home_away_id)    
@@ -113,17 +113,17 @@ match_id_kickoff_time = load_json(path_id_kickoff_time)
     # Stats entries
 # Save into separate JSON files
 
-# convert_momentum_to_json(
-#     url_base = url_base_momentum,
-#     match_ids = match_ids_raw,
-#     path = path_momentum
-# )
+convert_momentum_to_json(
+    url_base = url_base_momentum,
+    match_ids = match_ids_raw,
+    path = path_momentum
+)
 
-# convert_stats_to_json(
-#     url_base = url_base_stats,
-#     match_ids = match_ids_raw,
-#     path = path_stats
-# )
+convert_stats_to_json(
+    url_base = url_base_stats,
+    match_ids = match_ids_raw,
+    path = path_stats
+)
 
 momentum_entries = load_json(path_momentum)
 stats_entries = load_json(path_stats)
