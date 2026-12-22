@@ -7,7 +7,6 @@ import time
 from datetime import timedelta
 from zoneinfo import ZoneInfo
 from datetime import datetime as dt
-import pytz
 import pandas as pd
 
 def extract_teams(
@@ -296,7 +295,10 @@ def return_home_away_teams_single_game(
         'away': match_info['contestant'][1]['name']
     }
 
-def return_local_date_and_time(match_id, match_info = None):
+def return_local_date_and_time(
+    match_id,
+    match_info = None
+):
     if not match_info:
         raise ValueError("match_info is invalid")
 

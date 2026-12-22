@@ -1,5 +1,5 @@
 import pandas as pd
-import re
+from datetime import datetime
 
 def remove_invalid_rows(
     df,
@@ -157,11 +157,14 @@ def convert_datetime_to_local(
     if not datetime_column_name_new:
         datetime_column_name_new = "DateTime_Local"
 
+    local_tz = datetime.now().astimezone().tzinfo
+
     # Compute on a temporary Series instead of mutating df
     utc_series = pd.to_datetime(df[datetime_column_name])
-    local_series = utc_series.dt.tz_localize('GMT').dt.tz_convert('Europe/Berlin')
+    local_series = utc_series.dt.tz_localize('GMT')
+    local_datetime = local_series.dt.tz_convert(local_tz)
 
-    return local_series.rename(datetime_column_name_new)
+    return local_datetime.rename(datetime_column_name_new)
 
 def standardise_referee_name(
     df,

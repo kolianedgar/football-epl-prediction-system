@@ -116,12 +116,10 @@ def update_match_data(
             mode="momentum"
         )
 
-        data = results_momentum[match_id]
+        data_momentum = results_momentum[match_id]
+        
+        live_data = data_momentum['liveData']
 
-        match_info = data['matchInfo']
-        live_data = data['liveData']
-
-        home_team, away_team = extract_teams(match_info)
         current_period = return_half(live_data)
 
         if current_period == 14:
@@ -157,9 +155,9 @@ def update_match_data(
             with open(destination_path, mode='r', encoding='utf-8') as fp:
                 data = json.load(fp)
         except FileNotFoundError:
-            data = {}
-
-        data['data'] = results_stats_current
+            data = []
+        
+        data.append(results_stats_current)
 
         with open(destination_path, mode='w', encoding='utf-8') as fp:
             json.dump(data, fp, indent=4)
