@@ -70,10 +70,11 @@ API responses are converted to JSON and stored separately from processed CSV dat
 │   ├── primary/                # Processed datasets and API JSON
 │   └── *.csv                   # Historical season data
 ├── scripts/
-│   ├── convert_data_to_json.py # API data acquisition
-│   ├── live_update.py          # Live match updates and snapshots
-│   ├── return_data.py          # API response extraction
-│   └── return_data_new_test.py # Experimental extraction
+│   ├── convert_data_to_json.py         # API data acquisition
+│   ├── convert_data_to_json_new.py     # Experimental extension to convert_data_to_json.py
+│   ├── live_update.py                  # Live match updates and snapshots
+│   ├── return_data.py                  # API response extraction
+│   └── return_data_new_test.py         # Experimental extraction
 ├── utils/
 │   ├── client_api.py           # HTTP API client
 │   ├── data_utils.py           # API URL and match-result utilities
@@ -84,8 +85,7 @@ API responses are converted to JSON and stored separately from processed CSV dat
 │   ├── save_files.py           # JSON saving and backups
 │   └── split_data.py           # Chronological data splitting
 ├── create_primary_data.py      # Builds the primary match dataset
-├── pipeline_new.py             # Pipeline orchestration
-├── track_and_gather_data.py    # Upcoming/live fixture tracking
+├── pipeline_new.py             # Pipeline orchestration (ignore for now)
 └── test.py                     # Development and testing
 ```
 
